@@ -62,7 +62,9 @@ elements are combined to build a table object. Table objects contain information
 about both the content and the structure of the table, as well as instructions on
 how this information should be processed to construct the table. After obtaining the
 table object, a formatted table can be printed in ASCII format, or exported to a
-variety of other formats (`.txt`, `.pdf`, `.docx`, etc.).
+variety of other formats (`.txt`, `.pdf`, `.docx`, etc.). Tables can also be 
+efficiently serialized to disk as R objects via `save_table()` and subsequently 
+loaded back into memory with `load_table()`.
 
 ```{r echo=FALSE, fig.align='center'}
 knitr::include_graphics("./images/rtables-basics.png")
@@ -359,6 +361,21 @@ lyt <- basic_table() |>
 tbl <- build_table(lyt, df)
 tbl
 ```
+
+
+## Saving TableTree R Objects To Disk
+
+`rtables` provides numerous *rendering* formats, see the `export_as_*`
+family of functions. These, however, do not preserve the full structure
+of the object, simply render it for display in the relevant format.
+
+To save an `rtables` table to disk so that it can be fully loaded into
+an R session in the future, we use `save_table()` (and its sibling
+`load_table()` for said loading). Direct serialization via e.g.,
+`saveRDS(tt, ...)` or `serialize(tt, ...)` ***is to be strictly avoided***
+as they generate serializations orders of magnitude larger than necessary
+due to internal details of how `rtables` is implemented, which `save_table()`
+handles correctly for the user.
 
 ## Comparing with Other Tabulation Frameworks
 

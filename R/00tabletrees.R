@@ -1366,12 +1366,13 @@ InstantiatedColumnInfo <- function(treelyt = LayoutColTree(colcount = total_cnt)
 ## they're aren't attached to the right data structures
 ## during conversions.
 
+setClassUnion("ColumnsOrNULL", c("InstantiatedColumnInfo", "NULL"))
 ## FIXME: if we ever actually need row spanning
 setClass("VTableNodeInfo",
   contains = c("VNodeInfo", "VIRTUAL"),
   representation(
     ## col_layout = "VLayoutNode",
-    col_info = "InstantiatedColumnInfo",
+    col_info = "ColumnsOrNULL",
     format = "FormatSpec",
     na_str = "character",
     indent_modifier = "integer",

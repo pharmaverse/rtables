@@ -2977,7 +2977,7 @@ setGeneric("no_colinfo", function(obj) standardGeneric("no_colinfo"))
 #' @rdname no_info
 setMethod(
   "no_colinfo", "VTableNodeInfo",
-  function(obj) no_colinfo(col_info(obj))
+  function(obj) is.null(col_info(obj)) || no_colinfo(col_info(obj))
 )
 
 #' @exportMethod no_colinfo

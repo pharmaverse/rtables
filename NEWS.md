@@ -1,5 +1,11 @@
 ## rtables 0.6.17.9000
 
+### New Features
+ * Added `save_table` and `load_table` which efficiently serialize TableTree objects. @gmbecker (#1127 reported by @kaipingyang)
+ * Column info carried around by objects can now be `NULL` instead of `EmptyColInfo` to indicate none/same-as-parent. `EmptyColInfo` deprecated in preparation for future removal.
+ * `no_colinfo` now returns `TRUE` whenever the col_info slot is `NULL`, in addition to the previous criteria (zero column subsetting expressions).
+ * Small new section in `rtables.Rmd` discussing table object serialization.
+
 ## rtables 0.6.17
 
 ### New Features

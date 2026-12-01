@@ -271,3 +271,18 @@ test_that("export_as_rtf works", {
   res <- export_as_rtf(tbl, file = tmpf)
   expect_true(file.exists(tmpf))
 })
+
+test_that("save_table/load_table work", {
+
+  ## ensure it doesn't corrupt the passed in table
+  tbl <- tt_to_export()
+
+  old_cinfo <- col_info(tbl)
+  fn <- tempfile(fileext=".rds")
+  expect_silent(save_table(tbl, file = fn))
+  expect_identical(col_info(tbl), old_cinfo)
+  expect_identical(col_info(tree_children(tbl)[[1]]), old_cinfo)
+
+  tbl2 <- load_table(fn)
+  expect_equal(tbl2, tbl)
+})
