@@ -29,7 +29,7 @@
 #' EmptyColInfo is deprecated and will be removed in a future release. Use `NULL`
 #' anywhere `EmptyColInfo` would have been used previously, and report any issues
 #' to the maintainer.
-#' 
+#'
 NULL
 
 # nocov end

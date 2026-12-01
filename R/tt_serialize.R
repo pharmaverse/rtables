@@ -1,26 +1,26 @@
 # https://github.com/pharmaverse/rtables/issues/1127
 
 #' Save/Load a Table To Disk Efficiently
-#' 
+#'
 #' Serializes a table to disk avoiding duplication of redundant
 #' S4 structures (notably the column information).
-#' 
+#'
 #' @details
 #' Column info (an `InstantiatedColumnInfo` object) is extracted
 #' from the table and then set to `NULL` for all elements of the table.
-#' 
+#'
 #' A list containing the column info and the columninfoless dehydrated table
 #' is then serialized to `file`.
-#' 
+#'
 #' @note
 #' Tables saved with `save_table` *must* be loaded with `load_table`,
 #' as the latter handles rehydrating the table's column info and returns
 #' the table object. Calling readRDS on `file` will load *the list containing
 #' the column info and the dehydrated table*.
-#' 
+#'
 #' @param tt (`TableTree`, or `ElementaryTable`)\cr The table.
 #' @param file (`string` or `connection`)\cr The file to write.
-#' 
+#'
 #' @return called for its side-effect of writing the serialization to `file`.
 #' @export
 save_table <- function(tt, file) {
