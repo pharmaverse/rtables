@@ -1,5 +1,8 @@
 ## rtables 0.6.17.9000
 
+### New Features
+ * Added `tt_slim()` and `tt_rehydrate()` to compact a table before serializing it (`saveRDS()`, `serialize()`, transfer to other processes) and to restore it afterwards. Every node of a table carries its own copy of the column information, which serialization does not de-duplicate; `tt_slim()` stores each distinct column information and function-valued cell format once.
+
 ## rtables 0.6.17
 
 ### New Features

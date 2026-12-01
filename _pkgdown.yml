@@ -285,6 +285,7 @@ reference:
     - compare_rtables
     - indent_string
     - is_rtable
+    - tt_slim
 
   - title: Pagination
     desc: Pagination related functionality

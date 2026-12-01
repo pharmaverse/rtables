@@ -97,6 +97,7 @@ Collate:
     'tt_paginate.R'
     'tt_pos_and_access.R'
     'tt_showmethods.R'
+    'tt_slim.R'
     'tt_sort.R'
     'tt_test_afuns.R'
     'tt_toString.R'
