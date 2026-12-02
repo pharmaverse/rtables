@@ -26,7 +26,7 @@
 #' @aliases EmptyElTable EmptyRootSplit EmptyAllSplit
 #' @description Empty objects of various types to compare against efficiently.
 #' @details
-#' EmptyColInfo is deprecated and will be removed in a future release. Use `NULL`
+#' `EmptyColInfo`` is deprecated and will be removed in a future release. Use `NULL`
 #' anywhere `EmptyColInfo` would have been used previously, and report any issues
 #' to the maintainer.
 #'

@@ -25,12 +25,12 @@ S4 structures (notably the column information).
 Column info (an \code{InstantiatedColumnInfo} object) is extracted
 from the table and then set to \code{NULL} for all elements of the table.
 
-A list containing the column info and the columninfoless dehydrated table
+A list containing the column info and the column-info-less dehydrated table
 is then serialized to \code{file}.
 }
 \note{
 Tables saved with \code{save_table} \emph{must} be loaded with \code{load_table},
-as the latter handles rehydrating the table's column info and returns
-the table object. Calling readRDS on \code{file} will load \emph{the list containing
+as the latter handles re-hydrating the table's column info and returns
+the table object. Calling \code{readRDS} on \code{file} will load \emph{the list containing
 the column info and the dehydrated table}.
 }

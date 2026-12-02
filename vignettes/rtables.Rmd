@@ -363,7 +363,7 @@ tbl
 ```
 
 
-## Saving TableTree R Objects To Disk
+## Saving `TableTree` R Objects To Disk
 
 `rtables` provides numerous *rendering* formats, see the `export_as_*`
 family of functions. These, however, do not preserve the full structure

@@ -10,7 +10,6 @@
 Empty objects of various types to compare against efficiently.
 }
 \details{
-EmptyColInfo is deprecated and will be removed in a future release. Use \code{NULL}
-anywhere \code{EmptyColInfo} would have been used previously, and report any issues
+\verb{EmptyColInfo`` is deprecated and will be removed in a future release. Use }NULL\code{anywhere}EmptyColInfo` would have been used previously, and report any issues
 to the maintainer.
 }
