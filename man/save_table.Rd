@@ -5,7 +5,7 @@
 \alias{load_table}
 \title{Save/Load a Table To Disk Efficiently}
 \usage{
-save_table(tt, file)
+save_table(tt, file, ...)
 
 load_table(file)
 }
@@ -13,6 +13,8 @@ load_table(file)
 \item{tt}{(\code{TableTree}, or \code{ElementaryTable})\cr The table.}
 
 \item{file}{(\code{string} or \code{connection})\cr The file to write.}
+
+\item{...}{passed to \code{\link[base:saveRDS]{base::saveRDS()}}}
 }
 \value{
 called for its side-effect of writing the serialization to \code{file}.

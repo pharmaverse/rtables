@@ -20,16 +20,17 @@
 #'
 #' @param tt (`TableTree`, or `ElementaryTable`)\cr The table.
 #' @param file (`string` or `connection`)\cr The file to write.
+#' @param ... passed to [base::saveRDS()]
 #'
 #' @return called for its side-effect of writing the serialization to `file`.
 #' @export
-save_table <- function(tt, file) {
+save_table <- function(tt, file, ...) {
   stopifnot(is(tt, "VTableTree"))
 
   cinfo <- col_info(tt)
   dehyd_tt <- tt
   col_info(dehyd_tt) <- NULL
-  saveRDS(list(cinfo = cinfo, dehydrated_tt = dehyd_tt), file = file)
+  saveRDS(list(cinfo = cinfo, dehydrated_tt = dehyd_tt), file = file, ...)
 }
 
 #' @rdname save_table

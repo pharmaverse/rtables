@@ -621,3 +621,30 @@ test_that("overridden colcounts via build_table are used during tabulation corre
     paste0("(N=", strs[4, -1], ")")
   )
 })
+
+test_that("col_info<- applies to LabelRows", {
+  lyt <- basic_table() |>
+    split_cols_by("ARM") |>
+    split_rows_by("SEX") |>
+    summarize_row_groups() |>
+    analyze("AGE", mean)
+
+  orig_tbl <- tbl <- build_table(lyt, ex_adsl)
+
+  oldci <- col_info(tbl)
+
+  col_info(tbl) <- NULL
+  expect_null(col_info(tbl))
+  expect_null(col_info(tt_labelrow(tbl)))
+  kid1 <- tree_children(tbl)[[1]] #first SEX facet
+  expect_null(col_info(kid1))
+  expect_null(col_info(tt_labelrow(kid1)))
+  expect_null(col_info(content_table(kid1))) ## content table
+  expect_null(col_info(tt_labelrow(content_table(kid1)))) ## invisible content label row
+  akid1 <- tree_children(kid1)[[1]] ## age analysis
+  expect_null(col_info(akid1))
+  expect_null(col_info(tt_labelrow(akid1)))
+
+  col_info(tbl) <- oldci
+  expect_identical(tbl, orig_tbl)
+})
