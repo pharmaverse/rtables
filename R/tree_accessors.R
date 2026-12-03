@@ -50,7 +50,14 @@ setMethod(
 setMethod(
   "ncol", "VTableNodeInfo",
   function(x) {
-    ncol(col_info(x))
+    ci <- col_info(x)
+    if (is.null(ci)) {
+      stop(
+        "ncol() called on (sub)element with NULL col_info. This should not happen.",
+        "\nIncorrectly rehydrated table after save_table serialization?"
+      )
+    }
+    ncol(ci)
   }
 )
 
@@ -72,7 +79,14 @@ setMethod(
 setMethod(
   "ncol", "LabelRow",
   function(x) {
-    ncol(col_info(x))
+    ci <- col_info(x)
+    if (is.null(ci)) {
+      stop(
+        "ncol() called on LabelRow with NULL col_info. This should not happen.",
+        "\nIncorrectly rehydrated table after save_table serialization?"
+      )
+    }
+    ncol(ci)
   }
 )
 
@@ -2009,6 +2023,9 @@ setMethod(
   "col_info<-", "ElementaryTable",
   function(obj, value) {
     obj@col_info <- value
+    labr <- tt_labelrow(obj)
+    col_info(labr) <- value
+    tt_labelrow(obj) <- labr
     .set_cinfo_kids(obj)
   }
 )
@@ -2019,11 +2036,13 @@ setMethod(
   "col_info<-", "TableTree",
   function(obj, value) {
     obj@col_info <- value
-    if (nrow(content_table(obj))) {
-      ct <- content_table(obj)
-      col_info(ct) <- value
-      content_table(obj) <- ct
-    }
+    ## empty content rows still have label rows, we need null assignment to hit the content label row (always not visible)
+    ct <- content_table(obj)
+    col_info(ct) <- value
+    content_table(obj) <- ct
+    labr <- tt_labelrow(obj)
+    col_info(labr) <- value
+    tt_labelrow(obj) <- labr
     .set_cinfo_kids(obj)
   }
 )
@@ -2977,7 +2996,7 @@ setGeneric("no_colinfo", function(obj) standardGeneric("no_colinfo"))
 #' @rdname no_info
 setMethod(
   "no_colinfo", "VTableNodeInfo",
-  function(obj) no_colinfo(col_info(obj))
+  function(obj) is.null(col_info(obj)) || no_colinfo(col_info(obj))
 )
 
 #' @exportMethod no_colinfo
