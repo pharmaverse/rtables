@@ -52,8 +52,10 @@ setMethod(
   function(x) {
     ci <- col_info(x)
     if (is.null(ci)) {
-      stop("ncol() called on (sub)element with NULL col_info. This should not happen.",
-        "\nIncorrectly rehydrated table after save_table serialization?")
+      stop(
+        "ncol() called on (sub)element with NULL col_info. This should not happen.",
+        "\nIncorrectly rehydrated table after save_table serialization?"
+      )
     }
     ncol(ci)
   }
@@ -79,8 +81,10 @@ setMethod(
   function(x) {
     ci <- col_info(x)
     if (is.null(ci)) {
-      stop("ncol() called on LabelRow with NULL col_info. This should not happen.",
-        "\nIncorrectly rehydrated table after save_table serialization?")
+      stop(
+        "ncol() called on LabelRow with NULL col_info. This should not happen.",
+        "\nIncorrectly rehydrated table after save_table serialization?"
+      )
     }
     ncol(ci)
   }

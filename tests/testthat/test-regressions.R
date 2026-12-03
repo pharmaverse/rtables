@@ -23,7 +23,6 @@ test_that("printing table with 0 rows works", {
 })
 
 
-
 test_that("inclNAs argument works as expected", {
   tinydat <- data.frame(
     RSP = c(TRUE, FALSE, NA, TRUE),
@@ -528,7 +527,6 @@ test_that("nested = FALSE not needed after analyze", {
 })
 
 
-
 test_that("indent mod preserved when paginating between multi-analyses", {
   adsl2 <- ex_adsl
   adsl2$smoker <- factor(NA, levels = c("10 cigarettes", ">10 cigarettes"))
@@ -636,7 +634,7 @@ test_that("col_info<- applies to LabelRows", {
   col_info(tbl) <- NULL
   expect_null(col_info(tbl))
   expect_null(col_info(tt_labelrow(tbl)))
-  kid1 <- tree_children(tbl)[[1]] #first SEX facet
+  kid1 <- tree_children(tbl)[[1]] # first SEX facet
   expect_null(col_info(kid1))
   expect_null(col_info(tt_labelrow(kid1)))
   expect_null(col_info(content_table(kid1))) ## content table
