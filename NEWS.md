@@ -6,8 +6,8 @@
  * `no_colinfo` now returns `TRUE` whenever the col_info slot is `NULL`, in addition to the previous criteria (zero column subsetting expressions).
  * Small new section in `rtables.Rmd` discussing table object serialization.
 
-### Bugfixes
- * `col_info<-` now correctly propagates to label rows, including content table label rows, when recursing.
+### Bug Fixes
+ * `col_info<-` now also updates label rows, including content table label rows.
 
 ## rtables 0.6.17
 
