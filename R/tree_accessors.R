@@ -2036,7 +2036,8 @@ setMethod(
   "col_info<-", "TableTree",
   function(obj, value) {
     obj@col_info <- value
-    ## empty content rows still have label rows, we need null assignment to hit the content label row (always not visible)
+    ## empty content tables still have label rows (never visible), so we always assign here:
+    ## a NULL value has to reach the content label row too
     ct <- content_table(obj)
     col_info(ct) <- value
     content_table(obj) <- ct
