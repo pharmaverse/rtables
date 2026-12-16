@@ -272,6 +272,7 @@ reference:
   - title: Output Functions
     desc: These functions create ascii or html representations of the table
     contents:
+    - save_table
     - as_html
     - starts_with("export_as")
     - tostring

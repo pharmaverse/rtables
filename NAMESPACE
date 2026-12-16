@@ -129,6 +129,7 @@ export(keep_split_levels)
 export(label_at_path)
 export(list_wrap_df)
 export(list_wrap_x)
+export(load_table)
 export(low_obs_pruner)
 export(make_afun)
 export(make_col_df)
@@ -169,6 +170,7 @@ export(rrowl)
 export(rtable)
 export(rtablel)
 export(sanitize_table_struct)
+export(save_table)
 export(section_div)
 export(section_div_at_path)
 export(section_div_info)
@@ -325,22 +327,28 @@ exportMethods(value_at)
 exportMethods(value_expr)
 import(formatters)
 import(methods)
-importFrom(formatters,do_forced_paginate)
-importFrom(formatters,export_as_pdf)
-importFrom(formatters,export_as_txt)
+importFrom(formatters,
+  do_forced_paginate,
+  export_as_pdf,
+  export_as_txt
+)
 importFrom(htmltools,tags)
-importFrom(stats,na.omit)
-importFrom(stats,quantile)
-importFrom(stats,setNames)
+importFrom(stats,
+  na.omit,
+  quantile,
+  setNames
+)
 importFrom(tools,file_ext)
-importFrom(utils,browseURL)
-importFrom(utils,compareVersion)
-importFrom(utils,head)
-importFrom(utils,head.matrix)
-importFrom(utils,read.table)
-importFrom(utils,tail)
-importFrom(utils,tail.matrix)
-importFrom(utils,write.table)
+importFrom(utils,
+  browseURL,
+  compareVersion,
+  head,
+  head.matrix,
+  read.table,
+  tail,
+  tail.matrix,
+  write.table
+)
 importMethodsFrom(formatters,matrix_form)
 importMethodsFrom(formatters,nlines)
 importMethodsFrom(formatters,toString)
