@@ -645,4 +645,9 @@ test_that("col_info<- applies to LabelRows", {
 
   col_info(tbl) <- oldci
   expect_identical(tbl, orig_tbl)
+
+  ## setters going through col_info<- reach the label rows too
+  top_left(tbl) <- "Age (years)"
+  expect_identical(col_info(tt_labelrow(tbl)), col_info(tbl))
+  expect_identical(col_info(tt_labelrow(content_table(tree_children(tbl)[[1]]))), col_info(tbl))
 })
