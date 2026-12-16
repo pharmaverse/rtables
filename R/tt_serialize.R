@@ -19,10 +19,11 @@
 #' the column info and the dehydrated table*.
 #'
 #' @param tt (`TableTree`, or `ElementaryTable`)\cr The table.
-#' @param file (`string` or `connection`)\cr The file to write.
+#' @param file (`string` or `connection`)\cr the file to write to (`save_table()`) or read from (`load_table()`).
 #' @param ... passed to [base::saveRDS()]
 #'
-#' @return called for its side-effect of writing the serialization to `file`.
+#' @return `save_table()` returns `NULL` invisibly, it is called for its side effect of writing `file`.
+#'   `load_table()` returns the table.
 #' @export
 save_table <- function(tt, file, ...) {
   stopifnot(is(tt, "VTableTree"))
