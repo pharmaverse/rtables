@@ -12,12 +12,13 @@ load_table(file)
 \arguments{
 \item{tt}{(\code{TableTree}, or \code{ElementaryTable})\cr The table.}
 
-\item{file}{(\code{string} or \code{connection})\cr The file to write.}
+\item{file}{(\code{string} or \code{connection})\cr the file to write to (\code{save_table()}) or read from (\code{load_table()}).}
 
 \item{...}{passed to \code{\link[base:saveRDS]{base::saveRDS()}}}
 }
 \value{
-called for its side-effect of writing the serialization to \code{file}.
+\code{save_table()} returns \code{NULL} invisibly, it is called for its side effect of writing \code{file}.
+\code{load_table()} returns the table.
 }
 \description{
 Serializes a table to disk avoiding duplication of redundant
