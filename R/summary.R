@@ -31,10 +31,12 @@ row_paths <- function(x) {
 #' @rdname make_col_row_df
 #' @export
 col_paths <- function(x) {
-  if (!is(coltree(x), "LayoutColTree")) {
+  ctree <- coltree(x)
+  if (!is(ctree, "LayoutColTree")) {
     stop("I don't know how to extract the column paths from an object of class ", class(x))
   }
-  make_col_df(x, visible_only = TRUE)$path
+  ## same as make_col_df(x, visible_only = TRUE)$path without building the whole column data frame
+  I(lapply(unname(collect_leaves(ctree)), function(leaf) pos_to_path(tree_pos(leaf))))
 }
 
 #' Print row/column paths summary
