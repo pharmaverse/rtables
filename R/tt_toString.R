@@ -217,18 +217,23 @@ setMethod(
     check_ccount_vis_ok(obj)
     header_content <- .tbl_header_mat(obj) # first col are for row.names
 
-    sr <- make_row_df(obj, fontspec = fontspec)
+    ## format every cell once, for both the row heights and the strings
+    fcells <- if (!isFALSE(getOption("rtables.vectorised_formatting"))) {
+      .formatted_cells_vec(obj, round_type)
+    }
+
+    sr <- .with_formatted_cells(fcells %||% list(), make_row_df(obj, fontspec = fontspec))
 
     body_content_strings <- if (NROW(sr) == 0) {
       character()
     } else {
-      cbind(as.character(sr$label), get_formatted_cells(obj, round_type = round_type))
+      cbind(as.character(sr$label), fcells$strings %||% get_formatted_cells(obj, round_type = round_type))
     }
 
     formats_strings <- if (NROW(sr) == 0) {
       character()
     } else {
-      cbind("", get_formatted_cells(obj, shell = TRUE))
+      cbind("", fcells$shell %||% get_formatted_cells(obj, shell = TRUE))
     }
 
     tsptmp <- lapply(collect_leaves(obj, TRUE, TRUE), function(rr) {
@@ -246,7 +251,7 @@ setMethod(
     body_aligns <- if (NROW(sr) == 0) {
       character()
     } else {
-      cbind("left", get_cell_aligns(obj))
+      cbind("left", fcells$aligns %||% get_cell_aligns(obj))
     }
 
     body <- rbind(header_content$body, body_content_strings)
@@ -293,7 +298,11 @@ setMethod(
         paste(vapply(x, format_fnote_ref, ""), collapse = " ")
       }
     }, ""), ncol = ncol(body))
-    body_ref_strs <- get_ref_matrix(obj)
+    body_ref_strs <- if (isTRUE(fcells$no_fnotes)) {
+      matrix("", nrow = nrow(obj), ncol = ncol(obj) + 1L)
+    } else {
+      get_ref_matrix(obj)
+    }
 
     body <- matrix(
       paste0(
@@ -307,7 +316,8 @@ setMethod(
       ncol = ncol(body)
     )
 
-    ref_fnotes <- get_formatted_fnotes(obj) # pagination will not count extra lines coming from here
+    ## pagination will not count extra lines coming from here
+    ref_fnotes <- get_formatted_fnotes(obj, body = !isTRUE(fcells$no_fnotes))
     pag_titles <- page_titles(obj)
 
     MatrixPrintForm(
@@ -440,16 +450,20 @@ get_ref_matrix <- function(tt) {
   cbind(vapply(rows, function(rw) format_fnote_ref(row_footnotes(rw)), ""), bodymat)
 }
 
-get_formatted_fnotes <- function(tt) {
+## body = FALSE: the rows have no footnotes (only the column footnotes are collected)
+get_formatted_fnotes <- function(tt, body = TRUE) {
   colresfs <- unlist(make_col_df(tt, visible_only = FALSE)$col_fnotes)
-  rows <- collect_leaves(tt, incl.cont = TRUE, add.labrows = TRUE)
-  lst <- c(
-    colresfs,
-    unlist(
-      lapply(rows, function(r) unlist(c(row_footnotes(r), cell_footnotes(r)), recursive = FALSE)),
-      recursive = FALSE
+  lst <- colresfs
+  if (body) {
+    rows <- collect_leaves(tt, incl.cont = TRUE, add.labrows = TRUE)
+    lst <- c(
+      lst,
+      unlist(
+        lapply(rows, function(r) unlist(c(row_footnotes(r), cell_footnotes(r)), recursive = FALSE)),
+        recursive = FALSE
+      )
     )
-  )
+  }
 
   inds <- vapply(lst, ref_index, 1L)
   ord <- order(inds)

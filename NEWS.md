@@ -1,5 +1,8 @@
 ## rtables 0.6.17.9000
 
+### Miscellaneous
+ * `matrix_form()` and `make_row_df()` are faster on large tables: every body cell is formatted once, cells with common format labels are formatted as vectors, and the row heights, cell alignments and footnotes are taken from that pass. The output is unchanged.
+
 ## rtables 0.6.17
 
 ### New Features

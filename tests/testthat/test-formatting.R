@@ -211,3 +211,75 @@ test_that("sas-style formatting works", {
   expect_true(grepl("0.84", str1, fixed = TRUE))
   expect_true(grepl("0.85", str2, fixed = TRUE))
 })
+
+test_that("vectorised cell formatting in matrix_form gives the same result as format_rcell", {
+  labs <- unlist(list_valid_format_labels(), use.names = FALSE)
+  vals <- list(
+    "1" = list(0, 0.125, -0.125, 2.5, -2.5, 0.0005, 999.95, 1e5, 1e-5, NA, NaN, Inf, -Inf, 5L, 100000L, NULL),
+    "2" = list(c(1, 0.5), c(2.5, 0.0125), c(0, NaN), c(NA, NA), c(NA, 0.25), c(5, NA), c(Inf, -Inf), c(100000L, 3L)),
+    "3" = list(c(1.25, 0.5, 2.5), c(NA, 1, 2), c(NA, NA, NA))
+  )
+  nchar_fmt <- function(f) {
+    if (f %in% list_valid_format_labels()[["1d"]]) "1" else if (f %in% list_valid_format_labels()[["2d"]]) "2" else "3"
+  }
+  rows <- lapply(labs, function(f) {
+    vs <- vals[[nchar_fmt(f)]]
+    do.call(rrow, c(
+      list(f),
+      lapply(vs, rcell, format = f),
+      list(rcell(vs[[2]], format = f, format_na_str = "NE"), rcell(NA, format = f, format_na_str = NA_character_))
+    ))
+  })
+  ## rows of different lengths: one table per format label
+  for (i in seq_along(rows)) {
+    for (rt in valid_round_type) {
+      tbl <- rtable(header = as.character(seq_len(ncol(rows[[i]]))), rows[[i]], round_type = rt)
+      mf <- matrix_form(tbl)
+      mf_ref <- withr::with_options(list(rtables.vectorised_formatting = FALSE), matrix_form(tbl))
+      expect_identical(mf, mf_ref)
+    }
+  }
+
+  ## inherited row formats and na_str, spans, format functions, a row with its own round type
+  tbl <- rtable(
+    header = c("a", "b", "c"),
+    rrow("r1", 1.25, 2.5, 3.75, format = "xx.x"),
+    rrow("r2", NA, 2, rcell(NA, format_na_str = "-"), format = "xx.xx"),
+    rrow("label only"),
+    rrow("r3", rcell(c(3, 0.5), colspan = 2L, format = "xx (xx.x%)"), 0.125),
+    rrow("r4", rcell(1.5, format = function(x, ...) "a\nb"), rcell(c(1, 2)), rcell(2.5, format = "xx.x"))
+  )
+  tbl@children[[1]]@round_type <- "sas"
+  expect_identical(
+    matrix_form(tbl, indent_rownames = TRUE),
+    withr::with_options(list(rtables.vectorised_formatting = FALSE), matrix_form(tbl, indent_rownames = TRUE))
+  )
+})
+
+test_that("make_row_df and matrix_form with the formatted cells give the same result as without", {
+  per_row <- function(expr) withr::with_options(list(rtables.vectorised_formatting = FALSE), expr)
+  lyt <- basic_table() |>
+    split_cols_by("ARM") |>
+    split_rows_by("STRATA1", section_div = "-", label_pos = "visible") |>
+    summarize_row_groups() |>
+    split_rows_by("SEX", split_fun = drop_split_levels, indent_mod = 1L) |>
+    analyze(c("AGE", "BMRKR2"), afun = function(x, ...) {
+      if (is.numeric(x)) {
+        in_rows("Mean\n(SD)" = c(mean(x), sd(x)), .formats = "xx.x (xx.x)")
+      } else {
+        in_rows(.list = as.list(table(x)), .row_footnotes = list("a row footnote"))
+      }
+    })
+  tbl <- build_table(lyt, ex_adsl)
+  fnotes_at_path(tbl, rowpath = c("STRATA1", "A", "@content", "A"), colpath = c("ARM", "A: Drug X")) <-
+    "a cell footnote"
+  tbl_nofn <- build_table(basic_table() |> split_cols_by("ARM") |> analyze(c("AGE", "SEX")), ex_adsl)
+  for (tt in list(tbl, tbl_nofn, tbl[1:5, ], tbl_nofn[, 1:2])) {
+    expect_identical(make_row_df(tt), per_row(make_row_df(tt)))
+    cw <- rep(8, ncol(tt) + 1)
+    expect_identical(make_row_df(tt, colwidths = cw), per_row(make_row_df(tt, colwidths = cw)))
+    expect_identical(make_row_df(tt, visible_only = FALSE), per_row(make_row_df(tt, visible_only = FALSE)))
+    expect_identical(matrix_form(tt), per_row(matrix_form(tt)))
+    expect_identical(toString(tt), per_row(toString(tt)))
+  }
+})

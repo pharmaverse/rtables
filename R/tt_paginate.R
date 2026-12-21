@@ -18,49 +18,53 @@
 setMethod(
   "nlines", "TableRow",
   function(x, colwidths, max_width, fontspec, col_gap = 3) {
-    fns <- sum(unlist(lapply(row_footnotes(x), nlines, max_width = max_width, fontspec = fontspec))) +
-      sum(unlist(lapply(cell_footnotes(x), nlines, max_width = max_width, fontspec = fontspec)))
-    fcells <- as.vector(get_formatted_cells(x))
-    spans <- row_cspans(x)
-    have_cw <- !is.null(colwidths)
-    ## handle spanning so that the projected word-wrapping from nlines is correct
-    if (any(spans > 1)) {
-      new_fcells <- character(length(spans))
-      new_colwidths <- numeric(length(spans))
-      cur_fcells <- fcells
-      cur_colwidths <- colwidths[-1] ## not the row labels they can't span
-      for (i in seq_along(spans)) {
-        spi <- spans[i]
-        new_fcells[i] <- cur_fcells[1] ## 1 cause we're trimming it every loop
-        new_colwidths[i] <- sum(head(cur_colwidths, spi)) + col_gap * (spi - 1)
-        cur_fcells <- tail(cur_fcells, -1 * spi)
-        cur_colwidths <- tail(cur_colwidths, -1 * spi)
-      }
-      if (have_cw) {
-        colwidths <- c(colwidths[1], new_colwidths)
-      }
-      fcells <- new_fcells
-    }
-
-    ## rowext <- max(vapply(strsplit(c(obj_label(x), fcells), "\n", fixed = TRUE),
-    ##                      length,
-    ##                      1L))
-    rowext <- max(
-      unlist(
-        mapply(
-          function(s, w) {
-            nlines(strsplit(s, "\n", fixed = TRUE), max_width = w, fontspec = fontspec)
-          },
-          s = c(obj_label(x), fcells),
-          w = (colwidths %||% max_width) %||% vector("list", length(c(obj_label(x), fcells))),
-          SIMPLIFY = FALSE
-        )
-      )
-    )
-
-    rowext + fns
+    .tablerow_nlines(x, as.vector(get_formatted_cells(x)), colwidths, max_width, fontspec, col_gap)
   }
 )
+
+# nlines(TableRow) for the row's formatted cells fcells
+.tablerow_nlines <- function(x, fcells, colwidths, max_width, fontspec, col_gap) {
+  fns <- sum(unlist(lapply(row_footnotes(x), nlines, max_width = max_width, fontspec = fontspec))) +
+    sum(unlist(lapply(cell_footnotes(x), nlines, max_width = max_width, fontspec = fontspec)))
+  spans <- row_cspans(x)
+  have_cw <- !is.null(colwidths)
+  ## handle spanning so that the projected word-wrapping from nlines is correct
+  if (any(spans > 1)) {
+    new_fcells <- character(length(spans))
+    new_colwidths <- numeric(length(spans))
+    cur_fcells <- fcells
+    cur_colwidths <- colwidths[-1] ## not the row labels they can't span
+    for (i in seq_along(spans)) {
+      spi <- spans[i]
+      new_fcells[i] <- cur_fcells[1] ## 1 cause we're trimming it every loop
+      new_colwidths[i] <- sum(head(cur_colwidths, spi)) + col_gap * (spi - 1)
+      cur_fcells <- tail(cur_fcells, -1 * spi)
+      cur_colwidths <- tail(cur_colwidths, -1 * spi)
+    }
+    if (have_cw) {
+      colwidths <- c(colwidths[1], new_colwidths)
+    }
+    fcells <- new_fcells
+  }
+
+  ## rowext <- max(vapply(strsplit(c(obj_label(x), fcells), "\n", fixed = TRUE),
+  ##                      length,
+  ##                      1L))
+  rowext <- max(
+    unlist(
+      mapply(
+        function(s, w) {
+          nlines(strsplit(s, "\n", fixed = TRUE), max_width = w, fontspec = fontspec)
+        },
+        s = c(obj_label(x), fcells),
+        w = (colwidths %||% max_width) %||% vector("list", length(c(obj_label(x), fcells))),
+        SIMPLIFY = FALSE
+      )
+    )
+  )
+
+  rowext + fns
+}
 
 #' @export
 #' @rdname formatters_methods
@@ -241,6 +245,11 @@ setMethod(
     if (new_dev) {
       on.exit(close_font_dev())
     }
+    ## called on its own (not from matrix_form()): format the cells for the row heights in one pass
+    if (is.null(.formatted_cells_env$cur) && !isFALSE(getOption("rtables.vectorised_formatting"))) {
+      .formatted_cells_env$cur <- .formatted_cells_vec(tt, obj_round_type(tt)) %||% list()
+      on.exit(.formatted_cells_env$cur <- NULL, add = TRUE)
+    }
 
     indent <- indent + indent_mod(tt)
     ## retained for debugging info
@@ -406,18 +415,32 @@ setMethod(
            col_gap = 3) {
     indent <- indent + indent_mod(tt)
     rownum <- rownum + 1
-    rrefs <- row_footnotes(tt)
-    crefs <- cell_footnotes(tt)
-    reflines <- sum(
-      sapply(
-        c(rrefs, crefs),
-        nlines,
-        colwidths = colwidths,
-        max_width = max_width,
-        fontspec = fontspec,
-        col_gap = col_gap
-      )
-    ) ## col_gap not strictly necessary as these aren't rows, but why not
+    ## the row's cells as matrix_form() / make_row_df() formatted them already, if any
+    cached <- .cached_row(tt, rownum)
+    if (!is.null(cached) && !is.na(cached$ext) && is.null(colwidths) && is.null(max_width)) {
+      ## no footnotes and no wrapping: the height is known already
+      rrefs <- crefs <- list()
+      reflines <- 0L
+      extent <- cached$ext
+    } else {
+      rrefs <- row_footnotes(tt)
+      crefs <- cell_footnotes(tt)
+      reflines <- sum(
+        sapply(
+          c(rrefs, crefs),
+          nlines,
+          colwidths = colwidths,
+          max_width = max_width,
+          fontspec = fontspec,
+          col_gap = col_gap
+        )
+      ) ## col_gap not strictly necessary as these aren't rows, but why not
+      extent <- if (is.null(cached)) {
+        nlines(tt, colwidths = colwidths, max_width = max_width, fontspec = fontspec, col_gap = col_gap)
+      } else {
+        .tablerow_nlines(tt, cached$strings, colwidths, max_width, fontspec, col_gap)
+      }
+    }
     self_path <- c(path, unname(obj_name(tt)))
     ret <- pagdfrow(
       row = tt,
@@ -429,7 +452,7 @@ setMethod(
       repext = repr_ext,
       repind = repr_inds,
       indent = indent,
-      extent = nlines(tt, colwidths = colwidths, max_width = max_width, fontspec = fontspec, col_gap = col_gap),
+      extent = extent,
       ## these two are unlist calls cause they come in lists even with no footnotes
       nrowrefs = length(rrefs),
       ncellrefs = length(unlist(crefs)),
