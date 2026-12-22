@@ -201,6 +201,84 @@ add_sect_div_path <- function(df, path) {
 
 # make_row_df ---------------------------------------------------------------
 
+## The make_row_df() methods call each other down the tree. Only the outermost call
+## builds the data.frame: the calls it makes return their rows as lists (one list
+## per row, see .rdf_row()), so that the data.frame is made once rather than one
+## pagdfrow() data.frame per row and an rbind() at every level of the tree.
+.rdf_env <- new.env(parent = emptyenv())
+
+## One row of make_row_df(): the columns of pagdfrow(), sect_div_from_path and
+## self_section_div
+.rdf_row <- function(row, rnum, pth, sibpos, nsibs, extent, repext, repind, indent,
+                     nrowrefs, ncellrefs, nreflines, trailing_sep, sect_path,
+                     nm = obj_name(row), lab = obj_label(row), rclass = class(row)) {
+  list(
+    label = lab, name = nm, abs_rownumber = rnum, path = pth, pos_in_siblings = sibpos,
+    n_siblings = nsibs, self_extent = extent, par_extent = repext, reprint_inds = unlist(repind),
+    node_class = rclass, indent = max(0L, indent), nrowrefs = nrowrefs, ncellrefs = ncellrefs,
+    nreflines = nreflines, force_page = FALSE, page_title = NA_character_, trailing_sep = trailing_sep,
+    sect_div_from_path = sect_path, self_section_div = trailing_sep
+  )
+}
+
+.rdf_cols <- c(
+  "label", "name", "abs_rownumber", "path", "pos_in_siblings", "n_siblings", "self_extent", "par_extent",
+  "reprint_inds", "node_class", "indent", "nrowrefs", "ncellrefs", "nreflines", "force_page", "page_title",
+  "trailing_sep", "sect_div_from_path", "self_section_div"
+)
+
+.rdf_rownums <- function(rows) unlist(lapply(rows, `[[`, "abs_rownumber"), use.names = FALSE)
+
+## The data.frame of the rows (NULL for none): what rbind() gives for their one-row
+## pagdfrow() data.frames. Rows with a value that is not one plain value, or with
+## other columns, are made into those data.frames and rbind()-ed.
+.rdf_rows_to_df <- function(rows) {
+  if (length(rows) == 0L) {
+    return(NULL)
+  }
+  scalar <- c(
+    "label", "name", "abs_rownumber", "pos_in_siblings", "n_siblings", "self_extent", "par_extent",
+    "node_class", "indent", "nrowrefs", "ncellrefs", "nreflines", "force_page", "page_title",
+    "trailing_sep", "self_section_div"
+  )
+  vals <- lapply(scalar, function(cn) lapply(rows, `[[`, cn))
+  simple <- identical(unique(lapply(rows, names)), list(.rdf_cols)) &&
+    all(vapply(vals, function(v) {
+      all(lengths(v) == 1L) && all(vapply(v, is.atomic, NA)) && !any(vapply(v, is.object, NA))
+    }, NA))
+  if (!simple) {
+    return(do.call(rbind, lapply(rows, function(r) {
+      df <- pagdfrow(
+        nm = r$name, lab = r$label, rnum = r$abs_rownumber, pth = r$path, sibpos = r$pos_in_siblings,
+        nsibs = r$n_siblings, extent = r$self_extent, repext = r$par_extent, repind = r$reprint_inds,
+        indent = r$indent, rclass = r$node_class, nrowrefs = r$nrowrefs, ncellrefs = r$ncellrefs,
+        nreflines = r$nreflines, trailing_sep = r$trailing_sep
+      )
+      df <- add_sect_div_path(df, r$sect_div_from_path)
+      for (cn in setdiff(names(r), c(names(df), "reprint_inds", "sect_div_from_path"))) {
+        df[[cn]] <- r[[cn]]
+      }
+      df
+    })))
+  }
+  vals <- lapply(vals, function(v) unlist(lapply(v, unname), use.names = FALSE))
+  names(vals) <- scalar
+  ## rbind() keeps the attributes of the first row's class() ("package")
+  attributes(vals$node_class) <- attributes(rows[[1L]]$node_class)
+  path <- function(cn) I(lapply(rows, `[[`, cn))
+  ret <- data.frame(
+    label = vals$label, name = vals$name, abs_rownumber = vals$abs_rownumber, path = path("path"),
+    pos_in_siblings = vals$pos_in_siblings, n_siblings = vals$n_siblings, self_extent = vals$self_extent,
+    par_extent = vals$par_extent, reprint_inds = path("reprint_inds"), node_class = vals$node_class,
+    indent = vals$indent, nrowrefs = vals$nrowrefs, ncellrefs = vals$ncellrefs, nreflines = vals$nreflines,
+    force_page = vals$force_page, page_title = vals$page_title, trailing_sep = vals$trailing_sep,
+    stringsAsFactors = FALSE, row.names = NULL, check.names = FALSE, fix.empty.names = FALSE
+  )
+  ret[["sect_div_from_path"]] <- path("sect_div_from_path")
+  ret$self_section_div <- vals$self_section_div
+  ret
+}
+
 ## We now extend the rowdf beyond what is (currently as of writing) defined in
 ## formatters with the following columns to support section divider shenanigans:
 ## - self_section_div - the section divider set on that exact object (row, or table if visible_only=FALSE)
@@ -250,6 +328,12 @@ setMethod(
       .formatted_cells_env$cur <- .formatted_cells_vec(tt, obj_round_type(tt)) %||% list()
       on.exit(.formatted_cells_env$cur <- NULL, add = TRUE)
     }
+    ## the calls below return their rows as lists; only the outermost call builds the data.frame
+    nested <- isTRUE(.rdf_env$nested)
+    if (!nested) {
+      .rdf_env$nested <- TRUE
+      on.exit(.rdf_env$nested <- FALSE, add = TRUE)
+    }
 
     indent <- indent + indent_mod(tt)
     ## retained for debugging info
@@ -264,12 +348,11 @@ setMethod(
 
     ## note this is the **table** not the label row
     if (!visible_only) {
-      tabrdf <- pagdfrow(
+      tabrdf <- .rdf_row(
         rnum = NA,
         nm = obj_name(tt),
         lab = "",
         pth = path,
-        colwidths = colwidths,
         repext = repr_ext,
         repind = list(repr_inds),
         extent = 0,
@@ -279,11 +362,9 @@ setMethod(
         nrowrefs = 0L,
         ncellrefs = 0L,
         nreflines = 0L,
-        fontspec = fontspec,
-        trailing_sep = trailing_section_div(tt)
+        trailing_sep = trailing_section_div(tt),
+        sect_path = path
       )
-      tabrdf <- add_sect_div_path(tabrdf, path)
-      tabrdf$self_section_div <- trailing_section_div(tt)
       ret <- c(
         ret,
         list(tabrdf)
@@ -303,13 +384,10 @@ setMethod(
         max_width = max_width,
         fontspec = fontspec
       )
-      rownum <- max(newdf$abs_rownumber, na.rm = TRUE)
+      rownum <- max(.rdf_rownums(newdf), na.rm = TRUE)
       # newdf <- add_sect_div_path(newdf, NA_character_) ## label rows aren't pathable...
 
-      ret <- c(
-        ret,
-        list(newdf)
-      )
+      ret <- c(ret, newdf)
       repr_ext <- repr_ext + 1L
       repr_inds <- c(repr_inds, rownum)
       indent <- indent + 1L
@@ -334,7 +412,7 @@ setMethod(
         max_width = max_width,
         fontspec = fontspec
       )
-      crnums <- contdf$abs_rownumber
+      crnums <- .rdf_rownums(contdf)
       crnums <- crnums[!is.na(crnums)]
 
       newrownum <- max(crnums, na.rm = TRUE)
@@ -347,10 +425,12 @@ setMethod(
       ## weird but not /technically/ impossible, it overrides its last row's div,
       ## as always
       if (!is.na(trailing_section_div(ct_tt))) {
-        contdf$trailing_section_div[nrow(contdf)] <- trailing_section_div(ct_tt)
-        contdf$sect_div_from_path[[nrow(contdf)]] <- c(path, "@content")
+        ## (a column of contdf, as when contdf was a data.frame)
+        contdf <- lapply(contdf, function(r) c(r, trailing_section_div = NA_character_))
+        contdf[[length(contdf)]]$trailing_section_div <- trailing_section_div(ct_tt)
+        contdf[[length(contdf)]]$sect_div_from_path <- c(path, "@content")
       }
-      ret <- c(ret, list(contdf))
+      ret <- c(ret, contdf)
       indent <- cind + 1
     }
 
@@ -374,11 +454,9 @@ setMethod(
       )
 
       #       print(kiddfs$abs_rownumber)
-      rownum <- max(rownum + 1L, kiddfs$abs_rownumber, na.rm = TRUE)
-      ret <- c(ret, list(kiddfs))
+      rownum <- max(rownum + 1L, .rdf_rownums(kiddfs), na.rm = TRUE)
+      ret <- c(ret, kiddfs)
     }
-
-    ret <- do.call(rbind, ret)
 
     ## Case where it has Elementary table or VTableTree section_div it is overridden
     ## precedence is least specific -> most specific, so the last row of any
@@ -387,10 +465,16 @@ setMethod(
     ## e.g. grandparent has a section div but section div doesn't (we now have
     ## a test for this)
     if (!is.na(trailing_section_div(tt))) {
-      ret$trailing_sep[nrow(ret)] <- trailing_section_div(tt)
-      ret$sect_div_from_path[[nrow(ret)]] <- path
+      if (length(ret) == 0L) {
+        ## no rows: this fails, as on the NULL that rbind() gave before
+        ret <- NULL
+        ret$trailing_sep[nrow(ret)] <- trailing_section_div(tt)
+        ret$sect_div_from_path[[nrow(ret)]] <- path
+      }
+      ret[[length(ret)]]$trailing_sep <- trailing_section_div(tt)
+      ret[[length(ret)]]$sect_div_from_path <- path
     }
-    ret
+    if (nested) ret else .rdf_rows_to_df(ret)
   }
 )
 
@@ -442,10 +526,9 @@ setMethod(
       }
     }
     self_path <- c(path, unname(obj_name(tt)))
-    ret <- pagdfrow(
+    ret <- .rdf_row(
       row = tt,
       rnum = rownum,
-      colwidths = colwidths,
       sibpos = sibpos,
       nsibs = nsibs,
       pth = self_path,
@@ -458,11 +541,9 @@ setMethod(
       ncellrefs = length(unlist(crefs)),
       nreflines = reflines,
       trailing_sep = trailing_section_div(tt),
-      fontspec = fontspec
+      sect_path = self_path
     )
-    ret <- add_sect_div_path(ret, self_path)
-    ret$self_section_div <- trailing_section_div(tt)
-    ret
+    if (isTRUE(.rdf_env$nested)) list(ret) else .rdf_rows_to_df(list(ret))
   }
 )
 
@@ -485,7 +566,7 @@ setMethod(
            col_gap = 3) {
     rownum <- rownum + 1
     indent <- indent + indent_mod(tt)
-    ret <- pagdfrow(tt,
+    ret <- .rdf_row(tt,
       extent = nlines(tt,
         colwidths = colwidths,
         max_width = max_width,
@@ -493,7 +574,6 @@ setMethod(
         col_gap = col_gap
       ),
       rnum = rownum,
-      colwidths = colwidths,
       sibpos = sibpos,
       nsibs = nsibs,
       pth = path,
@@ -509,10 +589,12 @@ setMethod(
         col_gap = col_gap
       )),
       trailing_sep = trailing_section_div(tt),
-      fontspec = fontspec
+      sect_path = NA_character_
     )
-    ret <- add_sect_div_path(ret, NA_character_)
-    ret$self_section_div <- trailing_section_div(tt)
+    if (isTRUE(.rdf_env$nested)) {
+      return(if (labelrow_visible(tt)) list(ret) else list())
+    }
+    ret <- .rdf_rows_to_df(list(ret))
     if (!labelrow_visible(tt)) {
       ret <- ret[0, , drop = FALSE]
     }
