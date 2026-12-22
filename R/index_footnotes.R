@@ -78,6 +78,58 @@ index_col_refs <- function(tt, cur_idx_fun) {
   ##                                      function(refs) lapply(refs, function(refi) {
 }
 
+## make_row_df() formats every cell, so it raises any error (and warning) that
+## formatting a cell raises. When update_ref_indexing() skips it, raise them
+## here: a row is formatted with the same nlines() call as in make_row_df()
+## unless all its cells have a numeric or logical value, a format label that
+## matches the value's length and a character na_str, which format_value()
+## always formats without condition (the row's round_type is checked too; a
+## cell's own round_type is not used here, as in get_formatted_cells()).
+.check_cell_formats <- function(tt) {
+  rws <- collect_leaves(tt, incl.cont = TRUE, add.labrows = FALSE)
+  if (length(rws) == 0) {
+    return(invisible(NULL))
+  }
+  cells <- lapply(rws, row_cells)
+  ncells <- lengths(cells)
+  row_idx <- rep.int(seq_along(rws), ncells)
+  cells <- unlist(cells, recursive = FALSE, use.names = FALSE)
+  row_fmt <- lapply(rws, function(rw) obj_format(rw) %||% "xx")
+  row_na_str <- lapply(rws, function(rw) obj_na_str(rw) %||% "NA")
+  row_rt <- lapply(rws, obj_round_type)
+
+  vals <- lapply(cells, `[[`, 1L)
+  fmts <- lapply(cells, attr, which = "format", exact = TRUE)
+  no_fmt <- vapply(fmts, is.null, NA)
+  fmts[no_fmt] <- row_fmt[row_idx[no_fmt]]
+  na_strs <- lapply(cells, attr, which = "format_na_str", exact = TRUE)
+  no_na_str <- vapply(na_strs, is.null, NA)
+  na_strs[no_na_str] <- row_na_str[row_idx[no_na_str]]
+
+  lbls <- list_valid_format_labels()
+  lbl_dim <- c(rep(1L, length(lbls[[1]])), rep(2L, length(lbls[[2]])), rep(3L, length(lbls[[3]])))
+  names(lbl_dim) <- unlist(lbls, use.names = FALSE)
+  is_lbl <- vapply(fmts, function(f) is.character(f) && length(f) == 1L && !is.na(f), NA)
+  fmt_chr <- rep(NA_character_, length(fmts))
+  fmt_chr[is_lbl] <- unlist(fmts[is_lbl], use.names = FALSE)
+  fmt_dim <- unname(lbl_dim[fmt_chr])
+  lens <- lengths(vals)
+
+  safe <- lens == 0L | (
+    !is.na(fmt_dim) & (fmt_chr %in% c("xx", "default") | lens == fmt_dim) &
+      vapply(vals, function(v) (is.numeric(v) || is.logical(v)) && !is.object(v), NA) &
+      vapply(na_strs, is.character, NA)
+  )
+  ok_rt <- vapply(row_rt, function(rt) {
+    is.null(rt) || identical(rt, valid_round_type) || (is.character(rt) && length(rt) == 1L && rt %in% valid_round_type)
+  }, NA)
+  bad_rows <- sort(unique(c(row_idx[!safe], which(!ok_rt))))
+  for (i in bad_rows) {
+    nlines(rws[[i]], colwidths = NULL, max_width = NULL, fontspec = NULL, col_gap = 3)
+  }
+  invisible(NULL)
+}
+
 #' Update footnote indices on a built table
 #'
 #' Re-indexes footnotes within a built table.
@@ -111,7 +163,11 @@ update_ref_indexing <- function(tt) {
   ## still need to do those here before returning!!!
   ## no referential footnotes on columns or visible rows: nothing left to
   ## re-index, so skip make_row_df(), which formats every cell
-  if (nrow(tt) == 0 || length(all_fns) == 0) {
+  if (nrow(tt) == 0) {
+    return(tt)
+  }
+  if (length(all_fns) == 0) {
+    .check_cell_formats(tt)
     return(tt)
   }
 
