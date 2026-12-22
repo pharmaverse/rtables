@@ -109,7 +109,9 @@ update_ref_indexing <- function(tt) {
   } ## col_info(tt) <- index_col_refs(col_info(tt), cur_index)
   ## TODO when column refs are a thing we will
   ## still need to do those here before returning!!!
-  if (nrow(tt) == 0) {
+  ## no referential footnotes on columns or visible rows: nothing left to
+  ## re-index, so skip make_row_df(), which formats every cell
+  if (nrow(tt) == 0 || length(all_fns) == 0) {
     return(tt)
   }
 

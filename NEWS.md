@@ -4,6 +4,9 @@
  * `matrix_form()` and `make_row_df()` are faster on large tables: every body cell is formatted once, cells with common format labels are formatted as vectors, and the row heights, cell alignments and footnotes are taken from that pass. The output is unchanged.
  * `make_row_df()` is faster on large tables: it builds the `data.frame` once instead of one `data.frame` per row and an `rbind()` at every level of the tree. The output is unchanged.
 
+### Bug Fixes
+ * `update_ref_indexing()` (called at the end of `build_table()`) no longer calls `make_row_df()` when the table has no referential footnotes, so cells are no longer formatted during tabulation.
+
 ## rtables 0.6.17
 
 ### New Features
