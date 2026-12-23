@@ -404,3 +404,98 @@ test_that("test round_type in rrow and rrowl", {
   rrwl3 <- rrowl("row 1", vals_round_type[1], vals_round_type[2], format = "xx.xx", round_type = "sas")
   expect_identical(rrwl2, rrwl3)
 })
+
+test_that("obj_round_type setter updates content_table on TableTree", {
+  lyt <- basic_table() |>
+    split_cols_by("ARM") |>
+    split_rows_by("SEX") |>
+    summarize_row_groups() |>
+    analyze("AGE")
+  tbl <- build_table(lyt, ex_adsl, round_type = "iec")
+  obj_round_type(tbl) <- "sas"
+
+  expect_identical(obj_round_type(tbl), "sas")
+  expect_identical(obj_round_type(content_table(tbl)), "sas")
+  expect_identical(
+    obj_round_type(content_table(tree_children(tbl)[[1]])),
+    "sas"
+  )
+})
+
+test_that("cbind_rtables preserves and handles round_type", {
+  # Issue #1130 reproduction with ElementaryTable
+  df_a <- data.frame(STUDY = "Study 1", VAL = 17.265)
+  df_b <- data.frame(STUDY = "Pooled", VAL = 17.265)
+  lyt <- basic_table() |>
+    split_cols_by("STUDY") |>
+    analyze("VAL", afun = function(x, ...) rcell(x, format = "xx.xx"))
+
+  result_a <- build_table(lyt, df = df_a, round_type = "sas")
+  result_b <- build_table(lyt, df = df_b, round_type = "sas")
+  result <- cbind_rtables(result_a, result_b)
+
+  expect_identical(obj_round_type(result), "sas")
+  expect_identical(obj_round_type(tree_children(result)[[1]]), "sas")
+  expect_identical(
+    unname(get_formatted_cells(result)[1, ]),
+    c("17.27", "17.27")
+  )
+
+  # Nested TableTree with content_table
+  df_c <- data.frame(STUDY = "Study 1", GRP = "G1", VAL = 17.265)
+  df_d <- data.frame(STUDY = "Pooled", GRP = "G1", VAL = 17.265)
+  lyt_tt <- basic_table() |>
+    split_cols_by("STUDY") |>
+    split_rows_by("GRP") |>
+    summarize_row_groups() |>
+    analyze("VAL", afun = function(x, ...) rcell(x, format = "xx.xx"))
+
+  tt_a <- build_table(lyt_tt, df = df_c, round_type = "sas")
+  tt_b <- build_table(lyt_tt, df = df_d, round_type = "sas")
+  tt_res <- cbind_rtables(tt_a, tt_b)
+
+  expect_identical(obj_round_type(tt_res), "sas")
+  expect_identical(obj_round_type(content_table(tt_res)), "sas")
+  expect_identical(obj_round_type(tree_children(tt_res)[[1]]), "sas")
+  expect_identical(
+    obj_round_type(content_table(tree_children(tt_res)[[1]])),
+    "sas"
+  )
+  expect_identical(
+    unname(get_formatted_cells(tt_res)[2, ]),
+    c("17.27", "17.27")
+  )
+
+  # TableRow objects
+  r1 <- rrow("row 1", 17.265, format = "xx.xx", round_type = "sas")
+  r2 <- rrow("row 1", 17.265, format = "xx.xx", round_type = "sas")
+  r_res <- cbind_rtables(r1, r2)
+  expect_identical(obj_round_type(r_res), "sas")
+  expect_identical(
+    unname(get_formatted_cells(r_res)[1, ]),
+    c("17.27", "17.27")
+  )
+
+  # Mismatched round_type errors unless specified explicitly
+  result_iec <- build_table(lyt, df = df_b, round_type = "iec")
+  expect_error(
+    cbind_rtables(result_a, result_iec),
+    "differing round_type values"
+  )
+
+  result_forced_sas <- cbind_rtables(result_a, result_iec, round_type = "sas")
+  expect_identical(obj_round_type(result_forced_sas), "sas")
+  expect_identical(
+    unname(get_formatted_cells(result_forced_sas)[1, ]),
+    c("17.27", "17.27")
+  )
+
+  result_forced_iec <- cbind_rtables(result_a, result_b, round_type = "iec")
+  expect_identical(obj_round_type(result_forced_iec), "iec")
+  expect_identical(
+    unname(get_formatted_cells(result_forced_iec)[1, ]),
+    c("17.26", "17.26")
+  )
+
+  expect_error(cbind_rtables(result_a, result_b, round_type = "fake"))
+})
