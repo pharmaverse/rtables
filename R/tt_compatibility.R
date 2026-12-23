@@ -764,6 +764,9 @@ chk_cbindable_many <- function(lst) {
 #'   visibility be synced across the new and existing columns.
 #'   Currently defaults to `TRUE` for backwards compatibility but
 #'   this may change in future releases.
+#' @param round_type (`"iec"`, `"iec_mod"`, `"sas"`, or `NULL`)\cr the type of rounding
+#'   to perform. When `NULL` (default), inherits `round_type` from the bound objects
+#'   when they agree and errors if they differ. See [formatters::format_value()] for details.
 #'
 #' @inherit rbindl_rtables return
 #'
@@ -782,10 +785,25 @@ chk_cbindable_many <- function(lst) {
 #' col_paths_summary(t2)
 #'
 #' @export
-cbind_rtables <- function(x, ..., sync_count_vis = TRUE) {
+cbind_rtables <- function(x, ..., sync_count_vis = TRUE, round_type = NULL) {
   lst <- list(...)
   newcinfo <- combine_cinfo(x, ..., sync_count_vis = sync_count_vis)
-  recurse_cbindl(x, cinfo = newcinfo, .list = lst)
+  if (is.null(round_type)) {
+    all_rts <- unique(vapply(c(list(x), lst), obj_round_type, ""))
+    if (length(all_rts) != 1L) {
+      stop(
+        "Objects to be bound have differing round_type values (",
+        paste(all_rts, collapse = ", "),
+        "). Specify `round_type` explicitly or align them before binding."
+      )
+    }
+    round_type <- all_rts
+  } else {
+    round_type <- match.arg(round_type, valid_round_type)
+  }
+  res <- recurse_cbindl(x, cinfo = newcinfo, .list = lst)
+  obj_round_type(res) <- round_type
+  res
 }
 
 setGeneric("recurse_cbindl", function(x, cinfo, .list = NULL) standardGeneric("recurse_cbindl"))
@@ -821,7 +839,7 @@ setMethod(
     }
 
     if (unqnrcont == 0) {
-      cont <- ElementaryTable(cinfo = cinfo)
+      cont <- ElementaryTable(cinfo = cinfo, round_type = obj_round_type(x))
     } else {
       cont <- recurse_cbindl(xcont,
         .list = lstconts,
@@ -849,7 +867,8 @@ setMethod(
       name = obj_name(x),
       lev = tt_level(x),
       cinfo = cinfo,
-      format = obj_format(x)
+      format = obj_format(x),
+      round_type = obj_round_type(x)
     )
   }
 )
@@ -888,7 +907,8 @@ setMethod(
       lev = tt_level(x),
       cinfo = cinfo,
       format = obj_format(x),
-      var = obj_avar(x)
+      var = obj_avar(x),
+      round_type = obj_round_type(x)
     )
   }
 )
@@ -953,7 +973,8 @@ setMethod(
     var = obj_avar(x),
     format = obj_format(x),
     name = obj_name(x),
-    label = obj_label(x)
+    label = obj_label(x),
+    round_type = obj_round_type(x)
   )
 }
 

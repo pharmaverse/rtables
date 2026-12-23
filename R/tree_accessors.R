@@ -4669,6 +4669,7 @@ setMethod("obj_round_type<-", "VTableTree", function(obj, value) {
   if (!is.null(content_table(obj))) {
     ctab <- content_table(obj)
     obj_round_type(ctab) <- value
+    content_table(obj) <- ctab
   }
   obj
 })

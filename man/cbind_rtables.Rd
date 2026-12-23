@@ -4,7 +4,7 @@
 \alias{cbind_rtables}
 \title{Column-bind two \code{TableTree} objects}
 \usage{
-cbind_rtables(x, ..., sync_count_vis = TRUE)
+cbind_rtables(x, ..., sync_count_vis = TRUE, round_type = NULL)
 }
 \arguments{
 \item{x}{(\code{TableTree} or \code{TableRow})\cr a table or row object.}
@@ -15,6 +15,10 @@ cbind_rtables(x, ..., sync_count_vis = TRUE)
 visibility be synced across the new and existing columns.
 Currently defaults to \code{TRUE} for backwards compatibility but
 this may change in future releases.}
+
+\item{round_type}{(\code{"iec"}, \code{"iec_mod"}, \code{"sas"}, or \code{NULL})\cr the type of rounding
+to perform. When \code{NULL} (default), inherits \code{round_type} from the bound objects
+when they agree and errors if they differ. See \code{\link[formatters:format_value]{formatters::format_value()}} for details.}
 }
 \value{
 A formal table object.
