@@ -594,3 +594,24 @@ test_that("setting colgap during pagination works", {
   ## too wide a column gap, no columns fit after labels
   expect_error(suppressMessages(paginate_table(tt, lpp = NULL, cpp = 38, col_gap = 26)))
 })
+
+test_that("make_row_df builds the data.frame of the whole tree once", {
+  lyt <- basic_table() |>
+    split_cols_by("ARM") |>
+    split_rows_by("STRATA1", section_div = "-") |>
+    summarize_row_groups() |>
+    split_rows_by("SEX", split_fun = drop_split_levels) |>
+    analyze("AGE")
+  tbl <- build_table(lyt, ex_adsl)
+  rdf <- make_row_df(tbl)
+  expect_identical(rdf$abs_rownumber, as.numeric(seq_len(nrow(tbl))))
+  ## a subtree gives the same rows as in the whole table, up to their numbers
+  sub_rdf <- make_row_df(tree_children(tbl)[[1]], path = "STRATA1")
+  expect_identical(sub_rdf$label, head(rdf$label, nrow(sub_rdf)))
+  expect_identical(sub_rdf$path, head(rdf$path, nrow(sub_rdf)))
+  ## single rows still give one-row data.frames, also after an error
+  expect_error(make_row_df(tbl, colwidths = "a"))
+  row_rdf <- make_row_df(collect_leaves(tbl)[[1]])
+  expect_true(is.data.frame(row_rdf))
+  expect_identical(nrow(row_rdf), 1L)
+})
