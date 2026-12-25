@@ -104,10 +104,14 @@ gen_onerv <- function(csub, col, count, cextr, cpath,
     alt_dfpart_fil <- alt_dfpart
   }
 
+  ## when the analysis function only gets the analysis column (x), subset a one-column data
+  ## frame instead of every column: same `[` method, so `x` (values and attributes) is unchanged
+  col_only <- !is.null(col) && !takesdf && NROW(dfpart) > 0 && sum(names(dfpart) == col) == 1L &&
+    !(is.null(alt_df_full) && ".alt_df" %in% names(formals(func)))
   ## workaround for https://github.com/pharmaverse/rtables/issues/159
   if (NROW(dfpart) > 0) {
     inds <- eval(csub, envir = dfpart)
-    dat <- dfpart[inds, , drop = FALSE]
+    dat <- if (col_only) dfpart[inds, col, drop = FALSE] else dfpart[inds, , drop = FALSE]
   } else {
     dat <- dfpart
   }
